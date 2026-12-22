@@ -1,26 +1,328 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* La tienda es siempre clara: las fotos de producto necesitan un fondo estable.
+   `dark:` solo se activa dentro de un elemento con data-theme="dark". */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Tokens ---------- */
+
+@theme {
+  /* Color: neutros; el color lo aporta la fotografía */
+  --color-background: #ffffff;
+  --color-foreground: #000000;
+  --color-muted: #666666;
+  --color-surface: #f3f3f3;
+  --color-line: #dcdcdc;
+  --color-danger: #b3261e;
+
+  /* Tipografía: tamaños fluidos entre 375px y 1440px */
+  --text-display: clamp(2.25rem, 1.458rem + 3.38vw, 4.5rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 400;
+
+  --text-title: clamp(1.5rem, 1.236rem + 1.127vw, 2.25rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 400;
+
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.35;
+  --text-heading--font-weight: 500;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+
+  /* Espaciado semántico: genera px-gutter, py-section, gap-stack, h-header... */
+  --spacing-gutter: clamp(1rem, 0.296rem + 3.005vw, 3rem);
+  --spacing-section: clamp(4rem, 2.592rem + 6.009vw, 8rem);
+  --spacing-stack: 1.5rem;
+  --spacing-grid: 0.25rem;
+  --spacing-control: 3rem;
+  --spacing-header: 4rem;
+
+  /* Contenedores: genera max-w-page, max-w-reading */
+  --container-page: 100rem;
+  --container-reading: 40rem;
+
+  /* Proporción de las imágenes: genera aspect-product, aspect-hero */
+  --aspect-product: 4 / 5;
+  --aspect-hero: 16 / 9;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* next/font define la variable en <html>, por eso va `inline` */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------- Base ---------- */
+
+@layer base {
+  body {
+    @apply bg-background text-body text-foreground;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------- Contenedores ---------- */
+
+/* Ancho máximo del sitio, con márgenes laterales. Para sangrado completo, no usarlo. */
+@utility shell {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* Columna para texto largo */
+@utility reading {
+  width: 100%;
+  max-width: var(--container-reading);
+}
+
+/* ---------- Botones ----------
+   Uso: `btn` (primario), `btn btn-outline`, `btn btn-on-media`.
+   Las variantes solo cambian variables, así no compiten por especificidad. */
+
+@utility btn {
+  --btn-bg: var(--btn-variant-bg, var(--color-foreground));
+  --btn-fg: var(--btn-variant-fg, var(--color-background));
+  --btn-line: var(--btn-variant-line, var(--color-foreground));
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--spacing-control);
+  padding: 0.75rem 2rem;
+  border: 1px solid var(--btn-line);
+  background-color: var(--btn-bg);
+  color: var(--btn-fg);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease-standard),
+    color 200ms var(--ease-standard);
+
+  /* El contorno de foco usa el color de la página, no el del texto del botón */
+  &:focus-visible {
+    outline-color: var(--btn-line);
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background-color: var(--btn-variant-hover-bg, var(--color-background));
+      color: var(--btn-variant-hover-fg, var(--color-foreground));
+    }
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    border-color: var(--color-line);
+    background-color: var(--color-surface);
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+}
+
+@utility btn-outline {
+  --btn-variant-bg: transparent;
+  --btn-variant-fg: var(--color-foreground);
+  --btn-variant-hover-bg: var(--color-foreground);
+  --btn-variant-hover-fg: var(--color-background);
+}
+
+/* Sobre fotografía o fondo negro */
+@utility btn-on-media {
+  --btn-variant-bg: var(--color-background);
+  --btn-variant-fg: var(--color-foreground);
+  --btn-variant-line: var(--color-background);
+  --btn-variant-hover-bg: transparent;
+  --btn-variant-hover-fg: var(--color-background);
+}
+
+/* ---------- Enlaces ---------- */
+
+/* Acción o enlace dentro de texto: subrayado visible */
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+}
+
+/* Navegación, footer y nombres de producto: subrayado al pasar o si es la página actual */
+@utility link-quiet {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 200ms var(--ease-standard);
+
+  &[aria-current="page"] {
+    text-decoration-color: currentColor;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+/* ---------- Bordes ---------- */
+
+/* Lista de filas separadas por una línea: detalles de producto, bolsa, filtros */
+@utility ruled {
+  border-block: 1px solid var(--color-line);
+
+  & > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+/* ---------- Imágenes ---------- */
+
+/* Marco con fondo neutro. Proporción con aspect-product, aspect-hero, etc.
+   Con next/image usar `fill` y `sizes`. */
+@utility media {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface);
+
+  & > :is(img, video, picture) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Junto a `media`: la segunda imagen aparece al pasar el cursor o enfocar.
+   En pantallas táctiles queda siempre la primera. */
+@utility media-swap {
+  & > :nth-child(2) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 300ms var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    &:hover > :nth-child(2),
+    :focus-visible > & > :nth-child(2) {
+      opacity: 1;
+    }
+  }
+}
+
+/* ---------- Layout responsivo ---------- */
+
+/* 2 columnas en móvil, 3 desde md, 4 desde lg */
+@utility product-grid {
+  display: grid;
+  grid-auto-flow: dense; /* rellena el hueco que deja product-grid-feature */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem var(--spacing-grid);
+
+  @variant md {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @variant lg {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Imagen editorial intercalada en product-grid: ancho completo en móvil, 2x2 desde md */
+@utility product-grid-feature {
+  grid-column: span 2;
+  aspect-ratio: var(--aspect-product);
+
+  @variant md {
+    grid-row: span 2;
+    aspect-ratio: auto;
+  }
+}
+
+/* Carrusel horizontal nativo; siempre asoma parte del siguiente elemento */
+@utility rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 70%;
+  gap: var(--spacing-grid);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--spacing-gutter);
+
+  & > * {
+    scroll-snap-align: start;
+  }
+
+  @variant md {
+    grid-auto-columns: 38%;
+  }
+
+  @variant lg {
+    grid-auto-columns: 23%;
+  }
+}
+
+/* Página de producto: galería e información. Una columna hasta lg. */
+@utility split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-gutter);
+
+  @variant lg {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+/* Panel que acompaña el scroll dentro de `split`, solo desde lg */
+@utility split-sticky {
+  @variant lg {
+    position: sticky;
+    top: calc(var(--spacing-header) + var(--spacing-stack));
+    align-self: start;
+  }
 }
